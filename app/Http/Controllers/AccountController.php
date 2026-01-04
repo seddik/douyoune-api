@@ -3,10 +3,87 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use App\Models\User;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Validator;
+ 
+use DB;
 
 class AccountController extends Controller
 {
     public function register(Request $request){
-        return "the user email is ".$request->email;
+
+
+
+        $validator = Validator::make($request->all(),[
+            'name' => 'required|string|max:255',
+            'email' => 'required|string|email|max:255|unique:users',
+            'password' => 'required|string|min:8',
+        ]);
+
+
+       $old=DB::table('users')->where('email',$request->email);
+    
+       if(isset($old))
+           return response()->json([
+               'success' => false,
+               'message' => $errorMessage = $validator->errors()->first()
+           ]);
+    
+    
+    
+       $user = new User();
+       $user->name = $request->name;
+       $user->email = $request->email;
+       $user->password = Hash::make($request->password);
+       $user->save();
+
+
+       return response()->json([
+           'success' => true,
+           'message' => 'account created successfully'
+       ]);
+    
+    
+    }
+
+
+
+
+
+    public function login(Request $request){
+        
+
+        $validator = Validator::make($request->all(),[
+            'email' => 'required|string|email|max:255',
+            'password' => 'required',
+        ]);
+
+        $user=User::where('email',$request->email)->first();
+        
+        if(!isset($user))
+            return response()->json([
+                'success' => false,
+                'message' => 'The email or password you entred is incorrect'
+            ]);
+
+
+        if(!Hash::check($request->password,$user->password))
+{            return response()->json([
+                'success' => false,
+                'message' => 'The password you entred is incorrect'
+                
+            ]);
+
+        }
+
+            $t = $user->createToken($user->email);
+            
+
+        return response()->json([
+            'success' => true,
+            'message' => 'login successfully',
+            'token' => $t->plainTextToken
+        ]);
     }
 }
