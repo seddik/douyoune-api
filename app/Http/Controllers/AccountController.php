@@ -21,10 +21,8 @@ class AccountController extends Controller
             'password' => 'required|string|min:8',
         ]);
 
-
-       $old=DB::table('users')->where('email',$request->email);
     
-       if(isset($old))
+       if($validator->fails())
            return response()->json([
                'success' => false,
                'message' => $errorMessage = $validator->errors()->first()
@@ -59,17 +57,18 @@ class AccountController extends Controller
             'password' => 'required',
         ]);
 
-        $user=User::where('email',$request->email)->first();
-        
-        if(!isset($user))
+
+        if($validator->fails())
             return response()->json([
                 'success' => false,
-                'message' => 'The email or password you entred is incorrect'
+                'message' => $errorMessage = $validator->errors()->first()
             ]);
 
+$user = User::where('email',$request->email)->first();
 
         if(!Hash::check($request->password,$user->password))
-{            return response()->json([
+        {            
+            return response()->json([
                 'success' => false,
                 'message' => 'The password you entred is incorrect'
                 
@@ -77,7 +76,9 @@ class AccountController extends Controller
 
         }
 
-            $t = $user->createToken($user->email);
+
+        
+        $t = $user->createToken($user->email);
             
 
         return response()->json([
@@ -86,4 +87,8 @@ class AccountController extends Controller
             'token' => $t->plainTextToken
         ]);
     }
+
+
+
+
 }
