@@ -11,7 +11,16 @@ class MainController extends Controller
 {
     public function debts_list(){
 
+
         $data = DB::table('debt')->where('user_id', Auth::user()->id)->get();
+
+        return response()->json($data);
+
+    }
+
+    public function debts_demo(){
+
+        $data = DB::table('debt')->get();
 
         return response()->json($data);
 

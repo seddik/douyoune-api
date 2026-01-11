@@ -64,7 +64,8 @@ class AccountController extends Controller
                 'message' => $errorMessage = $validator->errors()->first()
             ]);
 
-$user = User::where('email',$request->email)->first();
+
+        $user = User::where('email',$request->email)->first();
 
         if(!Hash::check($request->password,$user->password))
         {            
@@ -83,7 +84,7 @@ $user = User::where('email',$request->email)->first();
 
         return response()->json([
             'success' => true,
-            'message' => 'login successfully',
+            'message' => 'login succseed',
             'token' => $t->plainTextToken
         ]);
     }
