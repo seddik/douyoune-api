@@ -22,7 +22,7 @@ Route::group(['middleware' => 'auth:sanctum'], function () {
 
 Route::get('/debts/list',[MainController::class,'debts_list']);
 Route::post('/debts/add',[MainController::class,'debts_add']);
-
+Route::post('/logout',[AccountController::class,'logout']);
 
 
 
