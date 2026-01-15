@@ -23,6 +23,7 @@ use HasApiTokens, HasFactory, Notifiable;
         'name',
         'email',
         'password',
+        'lcode'
     ];
 
     /**

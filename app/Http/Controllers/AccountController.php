@@ -11,6 +11,20 @@ use DB;
 
 class AccountController extends Controller
 {
+    private function generatelegacyCode(){
+        $chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+       
+        do{
+            $code = substr(str_shuffle($chars), 0, 4) . '-' . substr(str_shuffle($chars), 0, 4) . '-' . substr(str_shuffle($chars), 0, 4);
+        }
+        while(User::where('lcode',$code)->exists());
+
+        return $code;
+    }
+
+
+
+    
     public function register(Request $request){
 
 
@@ -77,7 +91,10 @@ class AccountController extends Controller
 
         }
 
-
+        if(is_null($user->lcode)){
+            $user->lcode = $this->generatelegacyCode();
+            $user->save();
+        }
         
         $t = $user->createToken($user->email);
             
@@ -85,7 +102,8 @@ class AccountController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'login succseed',
-            'token' => $t->plainTextToken
+            'token' => $t->plainTextToken,
+            'lcode' => $user->lcode
         ]);
     }
 
@@ -101,4 +119,33 @@ class AccountController extends Controller
 
 
 
+
+    public function debts_guest(Request $request){
+
+        $validator = Validator::make($request->all(),[
+            'Gcode' => 'required|string|max:255',
+        ]);
+
+        if($validator->fails())
+            return response()->json([
+                'success' => false,
+                'message' => $errorMessage = $validator->errors()->first()
+            ]);
+
+        $user = User::where('lcode', $request->Gcode)->first();
+
+        if(is_null($user))
+            return response()->json([
+                'success' => false,
+                'message' => 'The code entred is incorrect'
+            ]);
+
+        $debts = DB::table('debt')->where('user_id', $user->id)->get();
+
+        return response()->json([
+            'success' => true,
+             'user_id' => $user->id,
+            'debts_list' => $debts
+        ]);
+    } 
 }
