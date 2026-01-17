@@ -3,12 +3,25 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use App\Models\User;
 use Auth;
 use Illuminate\Support\Facades\Validator;
 use DB;
 
 class MainController extends Controller
 {
+        private function generateLegacyCode(){
+        $chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+       
+        do{
+            $code = substr(str_shuffle($chars), 0, 4) . '-' . substr(str_shuffle($chars), 0, 4) . '-' . substr(str_shuffle($chars), 0, 4);
+        }
+        while(User::where('lcode',$code)->exists());
+
+        return $code;
+    }
+
+    
     public function debts_list(){
 
 
@@ -46,11 +59,10 @@ class MainController extends Controller
 
     }
 
-
         public function debts_guest(Request $request){
 
         $validator = Validator::make($request->all(),[
-            'Gcode' => 'required|string|max:255',
+            'gcode' => 'required|string|max:255',
         ]);
 
         if($validator->fails())
@@ -59,7 +71,7 @@ class MainController extends Controller
                 'message' => $errorMessage = $validator->errors()->first()
             ]);
 
-        $user = User::where('lcode', $request->Gcode)->first();
+        $user = User::where('lcode', $request->gcode)->first();
 
         if(is_null($user))
             return response()->json([
@@ -70,9 +82,8 @@ class MainController extends Controller
         $debts = DB::table('debt')->where('user_id', $user->id)->get();
 
         return response()->json([
-            'success' => true,
-             'user_id' => $user->id,
-            'debts_list' => $debts
+             'success' => true,
+            'list' => $debts
         ]);
     } 
 }

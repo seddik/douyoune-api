@@ -11,20 +11,6 @@ use DB;
 
 class AccountController extends Controller
 {
-    private function generateLegacyCode(){
-        $chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-       
-        do{
-            $code = substr(str_shuffle($chars), 0, 4) . '-' . substr(str_shuffle($chars), 0, 4) . '-' . substr(str_shuffle($chars), 0, 4);
-        }
-        while(User::where('lcode',$code)->exists());
-
-        return $code;
-    }
-
-
-
-    
     public function register(Request $request){
 
 
