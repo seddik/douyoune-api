@@ -14,8 +14,7 @@ Route::get('/check', function () {
 });  
 Route::post('/register',[AccountController::class,'register']);
 Route::post('/login',[AccountController::class,'login']);
-Route::get('/debts/demo',[MainController::class,'debts_demo']);
-Route::post('/debts/guest',[AccountController::class,'debts_guest']);
+Route::post('/debts/guest',[MainController::class,'debts_guest']);
 
 Route::group(['middleware' => 'auth:sanctum'], function () {
 

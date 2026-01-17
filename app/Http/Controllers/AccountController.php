@@ -11,7 +11,7 @@ use DB;
 
 class AccountController extends Controller
 {
-    private function generatelegacyCode(){
+    private function generateLegacyCode(){
         $chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
        
         do{
@@ -119,33 +119,4 @@ class AccountController extends Controller
 
 
 
-
-    public function debts_guest(Request $request){
-
-        $validator = Validator::make($request->all(),[
-            'Gcode' => 'required|string|max:255',
-        ]);
-
-        if($validator->fails())
-            return response()->json([
-                'success' => false,
-                'message' => $errorMessage = $validator->errors()->first()
-            ]);
-
-        $user = User::where('lcode', $request->Gcode)->first();
-
-        if(is_null($user))
-            return response()->json([
-                'success' => false,
-                'message' => 'The code entred is incorrect'
-            ]);
-
-        $debts = DB::table('debt')->where('user_id', $user->id)->get();
-
-        return response()->json([
-            'success' => true,
-             'user_id' => $user->id,
-            'debts_list' => $debts
-        ]);
-    } 
 }
