@@ -1,59 +1,186 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Douyoune API
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Douyoune API is a Laravel 12 backend for the Douyoune debt-ledger application. It handles account creation, token-based login, debt storage, and legacy-code access so a family member can review the ledger without the original account password.
 
-## About Laravel
+## What the API currently does
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+### Account endpoints
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- `POST /api/register` creates a user with name, email, and password
+- `POST /api/login` authenticates the user, creates a Sanctum token, and returns a legacy code (`lcode`)
+- `POST /api/logout` revokes the current Sanctum token
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+### Debt endpoints
 
-## Learning Laravel
+- `GET /api/debts/list` returns the authenticated user's debts
+- `POST /api/debts/add` adds a debt record for the authenticated user
+- `POST /api/debts/guest` returns a user's debt list when a valid legacy code is supplied
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+### Utility endpoint
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+- `GET /api/check` returns a simple health string (`wink`)
 
-## Laravel Sponsors
+## Stack
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+- PHP 8.2+
+- Laravel 12
+- Laravel Sanctum for API tokens
+- MySQL (based on the committed `.env.example`)
+- Vite / Tailwind packages included with the Laravel scaffold
 
-### Premium Partners
+## Local setup
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+### Prerequisites
 
-## Contributing
+- PHP 8.2 or newer
+- Composer
+- MySQL
+- Node.js LTS and npm
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+### 1. Install dependencies
 
-## Code of Conduct
+```bash
+composer install
+npm install
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+### 2. Create the environment file
 
-## Security Vulnerabilities
+```bash
+copy .env.example .env
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Then set your database credentials in `.env`.
 
-## License
+### 3. Generate the app key
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```bash
+php artisan key:generate
+```
+
+### 4. Review the current migration caveats
+
+The repository is still partly scaffold-level and the committed migrations do **not** fully match the code in `AccountController` and `MainController`.
+
+#### Missing schema expected by the code
+
+The current controllers expect:
+
+- a nullable `users.lcode` column
+- a `debt` table with at least:
+  - `id`
+  - `user_id`
+  - `name`
+  - `amount`
+  - `notes`
+  - timestamps
+
+If you are using MySQL, the current code can work with a minimal schema like this:
+
+```sql
+ALTER TABLE users
+  ADD COLUMN lcode VARCHAR(14) NULL UNIQUE AFTER password;
+
+CREATE TABLE debt (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT UNSIGNED NOT NULL,
+  name VARCHAR(255) NOT NULL,
+  amount DECIMAL(12,2) NOT NULL,
+  notes VARCHAR(255) NULL,
+  status VARCHAR(50) NOT NULL DEFAULT 'unpaid',
+  created_at TIMESTAMP NULL,
+  updated_at TIMESTAMP NULL,
+  CONSTRAINT debt_user_fk FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+```
+
+#### Duplicate Sanctum migration
+
+Two identical `personal_access_tokens` migrations are committed:
+
+- `database/migrations/2026_01_03_092348_create_personal_access_tokens_table.php`
+- `database/migrations/2026_01_03_164100_create_personal_access_tokens_table.php`
+
+On a clean database, keep only one of them active before running `php artisan migrate`, or Laravel will try to create the same table twice.
+
+### 5. Run migrations
+
+After resolving the schema notes above:
+
+```bash
+php artisan migrate
+```
+
+### 6. Serve the API on the port expected by the frontend
+
+The Angular app is hard-coded to call `http://localhost:6010`, so start Laravel on that port:
+
+```bash
+php artisan serve --host=127.0.0.1 --port=6010
+```
+
+## Available scripts
+
+| Command | Description |
+| --- | --- |
+| `composer run dev` | Starts the Laravel server, queue listener, and Vite dev process together |
+| `composer test` | Clears config and runs the Laravel test suite |
+| `npm run dev` | Starts Vite |
+| `npm run build` | Builds frontend assets for the Laravel app shell |
+
+## Request reference
+
+| Method | Path | Auth | Purpose |
+| --- | --- | --- | --- |
+| `GET` | `/api/check` | No | Simple health check |
+| `POST` | `/api/register` | No | Create an account |
+| `POST` | `/api/login` | No | Return Sanctum token and legacy code |
+| `POST` | `/api/debts/guest` | No | Load ledger by legacy code |
+| `GET` | `/api/debts/list` | Bearer token | List the signed-in user's debts |
+| `POST` | `/api/debts/add` | Bearer token | Add a debt entry |
+| `POST` | `/api/logout` | Bearer token | Revoke the current token |
+
+## Example payloads
+
+### Register
+
+```json
+{
+  "name": "Ahmed Benali",
+  "email": "ahmed@example.com",
+  "password": "secret123"
+}
+```
+
+### Login
+
+```json
+{
+  "email": "ahmed@example.com",
+  "password": "secret123"
+}
+```
+
+### Add debt
+
+```json
+{
+  "name": "Cousin Omar",
+  "amount": 1000,
+  "notes": "Borrowed for car repair"
+}
+```
+
+### Guest debt lookup
+
+```json
+{
+  "gcode": "AB12-CD34-EF56"
+}
+```
+
+## Current repository notes
+
+- The frontend stores the returned bearer token in local storage and sends it as `Authorization: Bearer <token>`.
+- The guest/guardian flow depends on `lcode`, which is generated and returned during login.
+- The committed tests are still the default Laravel example tests, so they do not yet cover the project-specific account or debt flows.
